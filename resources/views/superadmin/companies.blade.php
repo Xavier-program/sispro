@@ -21,24 +21,40 @@
         .section h2 { margin-top: 0; font-size: 18px; }
         .field { margin-bottom: 12px; }
         .field label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 6px; }
-        .field input { width: 100%; height: 42px; border: 1px solid #dce3ed; border-radius: 7px; padding: 8px 58px 8px 10px; }
+        .field input { width: 100%; height: 42px; border: 1px solid #dce3ed; border-radius: 7px; padding: 8px 10px; }
+        .field input[type="password"] { padding-right: 58px; }
         .button { border: 0; border-radius: 7px; padding: 11px 16px; background: #2678d8; color: white; cursor: pointer; }
         .success { background: #e4f8ec; color: #137a46; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
         .error { background: #fff0f0; color: #c33d3d; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
-        .table-wrap { overflow-x: auto; }
-        table { width: 100%; border-collapse: collapse; min-width: 620px; }
-        th, td { text-align: left; padding: 12px 9px; border-bottom: 1px solid #edf0f5; font-size: 12px; }
-        th { color: #8290a3; }
+        .company-list { display: grid; gap: 12px; }
+        .company-item { border: 1px solid #e6ebf2; border-radius: 8px; padding: 16px; }
+        .company-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+        .company-name strong { display: block; font-size: 15px; }
+        .company-name small { display: block; color: #8290a3; margin-top: 4px; }
+        .company-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 14px 0; }
+        .fact { background: #f7f9fc; border-radius: 7px; padding: 10px; }
+        .fact span { display: block; color: #8290a3; font-size: 10px; margin-bottom: 5px; }
+        .fact strong { display: block; font-size: 12px; }
         .active { color: #137a46; background: #e4f8ec; padding: 5px 8px; border-radius: 20px; }
         .inactive { color: #a15a20; background: #fff0dc; padding: 5px 8px; border-radius: 20px; }
-        .toggle { border: 0; background: #edf4ff; color: #2678d8; padding: 7px 9px; border-radius: 6px; cursor: pointer; }
+        .company-actions { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; border-top: 1px solid #edf0f5; padding-top: 12px; }
+        .billing-fields { display: grid; grid-template-columns: 1fr 110px; gap: 8px; }
+        .billing-field label { display: block; color: #8290a3; font-size: 10px; margin-bottom: 5px; }
+        .billing-field input { width: 100%; height: 36px; border: 1px solid #dce3ed; border-radius: 6px; padding: 6px 8px; }
+        .toggle { border: 0; background: #edf4ff; color: #2678d8; height: 36px; padding: 7px 10px; border-radius: 6px; cursor: pointer; }
+        .toggle.state { background: #fff0f0; color: #c33d3d; }
+        .payment-button { border: 0; background: #2678d8; color: white; height: 36px; padding: 7px 10px; border-radius: 6px; cursor: pointer; }
         .password-toggle { position:absolute; right:8px; top:50%; transform:translateY(-50%); border:0; background:transparent; color:#2678d8; font-size:12px; font-weight:bold; cursor:pointer; z-index:2; }
-        @media(max-width:950px) { .grid { grid-template-columns: 1fr; } }
+        @media(max-width:950px) { .grid { grid-template-columns: 1fr; } .company-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media(max-width:650px) {
             .sidebar { position: relative; width: 100%; height: auto; }
             .menu { display: flex; flex-wrap: wrap; }
             .menu a { padding: 10px; }
             .main { margin-left: 0; padding: 18px; }
+            .company-actions { grid-template-columns: 1fr; }
+            .company-head { flex-direction: column; }
+            .company-facts { grid-template-columns: 1fr 1fr; }
+            .billing-fields { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -86,7 +102,7 @@
                 <div class="field"><label>Correo empresarial</label><input type="email" name="company_email" value="{{ old('company_email') }}"></div>
                 <div class="field"><label>Dirección</label><input name="address" value="{{ old('address') }}"></div>
                 <div class="field"><label>Cuota mensual</label><input type="number" step="0.01" min="0" name="monthly_fee" value="{{ old('monthly_fee') }}" placeholder="Ej. 500.00"></div>
-                <div class="field"><label>Primer fecha de pago</label><input type="date" name="next_payment_date" value="{{ old('next_payment_date') }}"></div>
+                <div class="field"><label>Primera fecha de pago</label><input type="date" name="next_payment_date" value="{{ old('next_payment_date') }}"></div>
 
                 <h2 style="margin-top:20px">Propietario</h2>
                 <div class="field"><label>Nombre completo *</label><input name="owner_name" value="{{ old('owner_name') }}" required></div>
@@ -99,73 +115,84 @@
 
         <section class="section">
             <h2>Empresas registradas</h2>
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Empresa</th>
-                            <th>Propietarios</th>
-                            <th>Colaboradores</th>
-                            <th>Creación</th>
-                            <th>Próximo pago</th>
-                            <th>Último pago</th>
-                            <th>Estado</th>
-                            <th>Acciones</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($companies as $company)
-                            <tr>
-                                <td><strong>{{ $company->name }}</strong><br><small>{{ $company->email ?: 'Sin correo' }}</small></td>
-                                <td>{{ $company->users_count }}</td>
-                                <td>{{ $company->employees_count }}</td>
-                                <td>{{ $company->created_at?->format('d/m/Y') }}</td>
-                                <td>
-                                    {{ $company->next_payment_date?->format('d/m/Y') ?? 'Sin definir' }}
-                                    @if($company->monthly_fee)
-                                        <br><small>Cuota: ${{ number_format($company->monthly_fee, 2) }}</small>
-                                    @endif
-                                </td>
-                                <td>{{ $company->last_payment_date?->format('d/m/Y') ?? 'Sin pagos' }}</td>
-                                <td>
-                                    @if(!$company->next_payment_date)
-                                        <span class="inactive">Sin fecha</span>
-                                    @elseif($company->next_payment_date->lt(today()))
-                                        <span class="inactive">Vencida</span>
-                                    @elseif($company->next_payment_date->lte(today()->addDays(7)))
-                                        <span class="active">Por vencer</span>
-                                    @else
-                                        <span class="active">Al día</span>
-                                    @endif
-                                    <br><small>{{ $company->active ? 'Activa' : 'Inactiva' }}</small>
-                                </td>
-                                <td>
-                                    <form method="POST" action="{{ route('superadmin.companies.toggle', $company) }}" style="margin-bottom:6px">
-                                        @csrf
-                                        @method('PATCH')
-                                        <button class="toggle" type="submit">{{ $company->active ? 'Desactivar' : 'Activar' }}</button>
-                                    </form>
-                                    <form method="POST" action="{{ route('superadmin.companies.billing', $company) }}">
-                                        @csrf
-                                        @method('PATCH')
-                                        <input type="date" name="next_payment_date" value="{{ $company->next_payment_date?->format('Y-m-d') }}" required style="width:130px;height:34px;border:1px solid #dce3ed;border-radius:6px;padding:5px">
-                                        <input type="number" step="0.01" min="0" name="monthly_fee" value="{{ $company->monthly_fee }}" placeholder="Cuota" style="width:90px;height:34px;border:1px solid #dce3ed;border-radius:6px;padding:5px;margin-top:5px">
-                                        <button class="toggle" type="submit" style="margin-top:5px">Guardar cobro</button>
-                                    </form>
-                                    <form method="POST" action="{{ route('superadmin.companies.payments.store', $company) }}" style="margin-top:8px">
-                                        @csrf
-                                        <input type="hidden" name="paid_for_month" value="{{ $company->next_payment_date?->format('Y-m-01') ?? now()->format('Y-m-01') }}">
-                                        <input type="hidden" name="payment_date" value="{{ now()->format('Y-m-d') }}">
-                                        <input type="hidden" name="amount" value="{{ $company->monthly_fee ?? 0 }}">
-                                        <button class="button" type="submit" style="padding:7px 9px;font-size:11px">Registrar pago</button>
-                                    </form>
-                                </td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="10" style="text-align:center;color:#8290a3">No hay empresas registradas.</td></tr>
-                        @endforelse
-                    </tbody>
-                </table>
+            <div class="company-list">
+                @forelse($companies as $company)
+                    <article class="company-item">
+                        <div class="company-head">
+                            <div class="company-name">
+                                <strong>{{ $company->name }}</strong>
+                                <small>{{ $company->email ?: 'Sin correo' }}</small>
+                            </div>
+                            <span class="{{ $company->active ? 'active' : 'inactive' }}">{{ $company->active ? 'Activa' : 'Inactiva' }}</span>
+                        </div>
+
+                        <div class="company-facts">
+                            <div class="fact">
+                                <span>Creada</span>
+                                <strong>{{ $company->created_at?->format('d/m/Y') }}</strong>
+                            </div>
+                            <div class="fact">
+                                <span>Próximo pago</span>
+                                <strong>{{ $company->next_payment_date?->format('d/m/Y') ?? 'Sin definir' }}</strong>
+                            </div>
+                            <div class="fact">
+                                <span>Último pago</span>
+                                <strong>{{ $company->last_payment_date?->format('d/m/Y') ?? 'Sin pagos' }}</strong>
+                            </div>
+                            <div class="fact">
+                                <span>Cuota mensual</span>
+                                <strong>{{ $company->monthly_fee ? '$' . number_format($company->monthly_fee, 2) : 'Sin definir' }}</strong>
+                            </div>
+                        </div>
+
+                        <div style="margin-bottom:10px">
+                            @if(!$company->next_payment_date)
+                                <span class="inactive">Sin fecha</span>
+                            @elseif($company->next_payment_date->lt(today()))
+                                <span class="inactive">Vencida</span>
+                            @elseif($company->next_payment_date->lte(today()->addDays(7)))
+                                <span class="active">Por vencer</span>
+                            @else
+                                <span class="active">Al día</span>
+                            @endif
+                            <span style="color:#8290a3;font-size:11px;margin-left:8px">{{ $company->employees_count }} colaboradores</span>
+                        </div>
+
+                        <div class="company-actions">
+                            <form method="POST" action="{{ route('superadmin.companies.billing', $company) }}">
+                                @csrf
+                                @method('PATCH')
+                                <div class="billing-fields">
+                                    <div class="billing-field">
+                                        <label>Fecha de cobro</label>
+                                        <input type="date" name="next_payment_date" value="{{ $company->next_payment_date?->format('Y-m-d') }}" required>
+                                    </div>
+                                    <div class="billing-field">
+                                        <label>Cuota mensual</label>
+                                        <input type="number" step="0.01" min="0" name="monthly_fee" value="{{ $company->monthly_fee }}" placeholder="0.00">
+                                    </div>
+                                </div>
+                                <button class="toggle" type="submit" style="margin-top:6px;width:100%">Guardar cobro</button>
+                            </form>
+
+                            <form method="POST" action="{{ route('superadmin.companies.payments.store', $company) }}">
+                                @csrf
+                                <input type="hidden" name="paid_for_month" value="{{ $company->next_payment_date?->format('Y-m-01') ?? now()->format('Y-m-01') }}">
+                                <input type="hidden" name="payment_date" value="{{ now()->format('Y-m-d') }}">
+                                <input type="hidden" name="amount" value="{{ $company->monthly_fee ?? 0 }}">
+                                <button class="payment-button" type="submit" style="width:100%;height:100%;min-height:58px">Registrar pago mensual</button>
+                            </form>
+
+                            <form method="POST" action="{{ route('superadmin.companies.toggle', $company) }}">
+                                @csrf
+                                @method('PATCH')
+                                <button class="toggle state" type="submit" style="width:100%;min-height:58px">{{ $company->active ? 'Desactivar' : 'Activar' }}</button>
+                            </form>
+                        </div>
+                    </article>
+                @empty
+                    <div style="text-align:center;color:#8290a3;padding:30px 10px">No hay empresas registradas.</div>
+                @endforelse
             </div>
             {{ $companies->links() }}
         </section>
