@@ -19,6 +19,11 @@ class Company extends Model
         'next_payment_date',
         'last_payment_date',
         'monthly_fee',
+        'legal_terms_accepted_at',
+        'legal_terms_version',
+        'privacy_notice_accepted_at',
+        'privacy_notice_version',
+        'legal_accepted_by_ip',
     ];
 
     protected function casts(): array
@@ -28,6 +33,8 @@ class Company extends Model
             'next_payment_date' => 'date',
             'last_payment_date' => 'date',
             'monthly_fee' => 'decimal:2',
+            'legal_terms_accepted_at' => 'datetime',
+            'privacy_notice_accepted_at' => 'datetime',
         ];
     }
 

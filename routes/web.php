@@ -9,6 +9,14 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\AttendanceReportController;
 use App\Http\Controllers\CompanyController;
 
+Route::get('/terminos-de-uso', function () {
+    return view('legal.terms');
+})->name('legal.terms');
+
+Route::get('/aviso-de-privacidad', function () {
+    return view('legal.privacy');
+})->name('legal.privacy');
+
 Route::get('/', function () {
     if (auth()->check()) {
         return auth()->user()->role === 'superadmin'

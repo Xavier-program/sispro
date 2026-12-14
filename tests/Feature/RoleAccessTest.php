@@ -193,6 +193,48 @@ class RoleAccessTest extends TestCase
             ->assertRedirect(route('attendance.reports'));
     }
 
+    public function test_company_registration_requires_legal_acceptance(): void
+    {
+        $response = $this->post(route('company.register.store'), [
+            'company_name' => 'Empresa legal',
+            'owner_name' => 'Propietario legal',
+            'email' => 'legal-owner@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ]);
+
+        $response->assertSessionHasErrors(['accept_terms', 'accept_privacy']);
+        $this->assertDatabaseCount('companies', 0);
+    }
+
+    public function test_company_registration_stores_legal_acceptance(): void
+    {
+        $response = $this->post(route('company.register.store'), [
+            'company_name' => 'Empresa legal aceptada',
+            'owner_name' => 'Propietario legal aceptado',
+            'email' => 'accepted-owner@example.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'accept_terms' => '1',
+            'accept_privacy' => '1',
+        ]);
+
+        $response->assertRedirect(route('dashboard', absolute: false));
+
+        $company = Company::where('name', 'Empresa legal aceptada')->firstOrFail();
+
+        $this->assertNotNull($company->legal_terms_accepted_at);
+        $this->assertSame('1.0', $company->legal_terms_version);
+        $this->assertNotNull($company->privacy_notice_accepted_at);
+        $this->assertSame('1.0', $company->privacy_notice_version);
+    }
+
+    public function test_legal_pages_are_public(): void
+    {
+        $this->get(route('legal.terms'))->assertOk()->assertSee('Términos de uso');
+        $this->get(route('legal.privacy'))->assertOk()->assertSee('Aviso de privacidad');
+    }
+
     public function test_login_redirects_superadmin_to_company_panel(): void
     {
         $superadmin = User::create([

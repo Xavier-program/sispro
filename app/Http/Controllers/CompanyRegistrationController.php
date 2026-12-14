@@ -35,6 +35,8 @@ class CompanyRegistrationController extends Controller
                 'confirmed',
                 Password::min(8),
             ],
+            'accept_terms' => ['required', 'accepted'],
+            'accept_privacy' => ['required', 'accepted'],
         ]);
 
         $user = DB::transaction(function () use ($validated) {
@@ -50,6 +52,11 @@ class CompanyRegistrationController extends Controller
                 'address' => $validated['address'] ?? null,
                 'active' => true,
                 'terminal_token' => Str::random(64),
+                'legal_terms_accepted_at' => now(),
+                'legal_terms_version' => '1.0',
+                'privacy_notice_accepted_at' => now(),
+                'privacy_notice_version' => '1.0',
+                'legal_accepted_by_ip' => request()->ip(),
             ]);
 
             return User::create([

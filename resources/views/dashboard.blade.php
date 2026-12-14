@@ -331,31 +331,25 @@
     </div>
 </div>
 
+<div class="section">
+    <h3>Documentos legales y privacidad</h3>
+    <p>Consulta los términos de uso y el aviso de privacidad aplicables al registro de asistencia.</p>
 
-    <div class="section terminal">
-        <h3>Terminal de asistencia</h3>
-        <p>Accede a la pantalla donde tus colaboradores registran sus movimientos.</p>
-
-        <a class="button"
-           href="{{ route('attendance.terminal', ['token' => $company->terminal_token]) }}"
-           target="_blank">
-            Abrir terminal
-        </a>
-
-        <p style="word-break:break-all;margin-top:14px">
-            <strong>Dirección para celular/tablet:</strong><br>
-            {{ url()->route('attendance.terminal', ['token' => $company->terminal_token], true) }}
+    @if($company->legal_terms_accepted_at)
+        <p style="font-size:12px;color:#8290a3">
+            Términos aceptados: {{ $company->legal_terms_accepted_at->format('d/m/Y H:i') }} · Versión {{ $company->legal_terms_version }}
         </p>
-    </div>
+    @endif
 
-    <div class="section">
-        <h3>Administración de personal</h3>
-        <p>Registra, consulta y administra los colaboradores de tu empresa.</p>
+    @if($company->privacy_notice_accepted_at)
+        <p style="font-size:12px;color:#8290a3">
+            Aviso de privacidad aceptado: {{ $company->privacy_notice_accepted_at->format('d/m/Y H:i') }} · Versión {{ $company->privacy_notice_version }}
+        </p>
+    @endif
 
-        <a class="button" href="{{ route('employees.index') }}">
-            Administrar colaboradores
-        </a>
-    </div>
+    <a class="button" href="{{ route('legal.terms') }}" target="_blank">Términos de uso</a>
+    <a class="button" href="{{ route('legal.privacy') }}" target="_blank">Aviso de privacidad</a>
+</div>
 
 </main>
 

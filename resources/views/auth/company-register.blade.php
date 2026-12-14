@@ -344,6 +344,17 @@
 
             </div>
 
+            <div style="margin-top:20px;padding:14px;border:1px solid #dfe5ed;border-radius:8px;font-size:12px;line-height:1.55">
+                <label style="display:flex;gap:8px;align-items:flex-start;font-weight:normal">
+                    <input type="checkbox" name="accept_terms" value="1" required {{ old('accept_terms') ? 'checked' : '' }} style="width:auto;margin-top:3px">
+                    <span>He leído y acepto los <a href="{{ route('legal.terms') }}" target="_blank">Términos de uso</a>.</span>
+                </label>
+                <label style="display:flex;gap:8px;align-items:flex-start;font-weight:normal;margin-top:10px">
+                    <input type="checkbox" name="accept_privacy" value="1" required {{ old('accept_privacy') ? 'checked' : '' }} style="width:auto;margin-top:3px">
+                    <span>He leído y acepto el <a href="{{ route('legal.privacy') }}" target="_blank">Aviso de privacidad</a>.</span>
+                </label>
+            </div>
+
             <button type="submit" class="submit">
                 CREAR MI CUENTA EMPRESARIAL
             </button>
