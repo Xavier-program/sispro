@@ -38,18 +38,32 @@ class AttendanceReportController extends Controller
 
         $rows = $this->reportRows($companyId, $startDate, $endDate, $selectedIds);
 
+        $company = Auth::user()->company;
+        $billingBlocked = $company->hasBillingDebt();
+        $billingSummary = $company->billingDebtSummary();
+
         return view('attendance.reports', compact(
             'period',
             'startDate',
             'endDate',
             'employees',
             'selectedIds',
-            'rows'
+            'rows',
+            'billingBlocked',
+            'billingSummary'
         ));
     }
 
     public function exportExcel(Request $request)
     {
+        $company = Auth::user()->company;
+
+        if ($company && $company->hasBillingDebt()) {
+            return redirect()
+                ->route('attendance.reports')
+                ->with('billing_error', $this->billingBlockMessage($company));
+        }
+
         [$startDate, $endDate, $rows] = $this->reportData($request);
 
         $spreadsheet = new Spreadsheet();
@@ -105,6 +119,14 @@ class AttendanceReportController extends Controller
 
     public function exportPdf(Request $request)
     {
+        $company = Auth::user()->company;
+
+        if ($company && $company->hasBillingDebt()) {
+            return redirect()
+                ->route('attendance.reports')
+                ->with('billing_error', $this->billingBlockMessage($company));
+        }
+
         [$startDate, $endDate, $rows] = $this->reportData($request);
         $company = Auth::user()->company;
 
@@ -146,6 +168,15 @@ class AttendanceReportController extends Controller
         $rows = $this->reportRows($companyId, $startDate, $endDate, $selectedIds);
 
         return [$startDate, $endDate, $rows];
+    }
+
+    private function billingBlockMessage($company): string
+    {
+        $debt = $company->billingDebtSummary();
+
+        return 'Para poder descargar reportes debes cubrir los pagos atrasados por un total de $'
+            . number_format($debt['total_debt'], 2)
+            . ', que incluye los pagos vencidos más el 30% de gastos administrativos.';
     }
 
     private function companyId(): int

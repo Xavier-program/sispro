@@ -74,6 +74,59 @@ class CompanyController extends Controller
             ->with('success', 'Empresa y propietario registrados correctamente.');
     }
 
+    public function edit(Company $company)
+    {
+        $owner = $company->users()->where('role', 'owner')->first();
+
+        return view('superadmin.company-edit', compact('company', 'owner'));
+    }
+
+    public function update(Request $request, Company $company)
+    {
+        $owner = $company->users()->where('role', 'owner')->firstOrFail();
+
+        $validated = $request->validate([
+            'company_name' => ['required', 'string', 'max:255'],
+            'legal_name' => ['nullable', 'string', 'max:255'],
+            'rfc' => ['nullable', 'string', 'max:13'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'company_email' => ['nullable', 'email', 'max:255'],
+            'address' => ['nullable', 'string', 'max:1000'],
+            'next_payment_date' => ['nullable', 'date'],
+            'owner_name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email,' . $owner->id],
+            'password' => ['nullable', 'confirmed', Password::min(8)],
+            'active' => ['nullable', 'boolean'],
+        ]);
+
+        $company->update([
+            'name' => $validated['company_name'],
+            'legal_name' => $validated['legal_name'] ?? null,
+            'rfc' => isset($validated['rfc']) ? strtoupper($validated['rfc']) : null,
+            'phone' => $validated['phone'] ?? null,
+            'email' => $validated['company_email'] ?? null,
+            'address' => $validated['address'] ?? null,
+            'next_payment_date' => $validated['next_payment_date'] ?? null,
+            'active' => $request->boolean('active'),
+        ]);
+
+        $ownerData = [
+            'name' => $validated['owner_name'],
+            'email' => $validated['email'],
+        ];
+
+        if (!empty($validated['password'])) {
+            $ownerData['password'] = Hash::make($validated['password']);
+        }
+
+        $owner->update($ownerData);
+        $company->syncBillingFee();
+
+        return redirect()
+            ->route('superadmin.companies.index')
+            ->with('success', 'Información de la empresa y propietario actualizada correctamente.');
+    }
+
     public function updateBilling(Request $request, Company $company)
     {
         $validated = $request->validate([
@@ -102,7 +155,18 @@ class CompanyController extends Controller
 
         $paidForMonth = Carbon::parse($validated['paid_for_month'])->startOfMonth();
 
-        DB::transaction(function () use ($company, $validated, $paidForMonth) {
+        $debtBeforePayment = $company->billingDebtSummary();
+
+        if ($debtBeforePayment['total_debt'] > 0
+            && (float) $validated['amount'] < $debtBeforePayment['total_debt']) {
+            return redirect()
+                ->route('superadmin.companies.index')
+                ->withErrors([
+                    'payment' => 'La liquidación debe cubrir los pagos atrasados más el 30% administrativo.',
+                ]);
+        }
+
+        DB::transaction(function () use ($company, $validated, $paidForMonth, $debtBeforePayment) {
             $company->payments()->updateOrCreate(
                 ['paid_for_month' => $paidForMonth->format('Y-m-d')],
                 [
@@ -118,9 +182,12 @@ class CompanyController extends Controller
                 'last_payment_date' => $validated['payment_date'],
             ]);
 
-            $nextDate = $company->next_payment_date
-                ? Carbon::parse($company->next_payment_date)->addMonth()
-                : $paidForMonth->copy()->addMonth();
+            $dueDay = $company->next_payment_date
+                ? $company->next_payment_date->day
+                : $paidForMonth->day;
+
+            $nextDate = $paidForMonth->copy()->addMonth();
+            $nextDate = $nextDate->day(min($dueDay, $nextDate->daysInMonth));
 
             $company->update([
                 'next_payment_date' => $nextDate->format('Y-m-d'),

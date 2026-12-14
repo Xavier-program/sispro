@@ -62,6 +62,50 @@ class Company extends Model
         };
     }
 
+    public function billingOverdueMonths(): int
+    {
+        if (!$this->next_payment_date) {
+            return 0;
+        }
+
+        $due = $this->next_payment_date->copy()->startOfDay();
+        $today = today()->startOfDay();
+
+        if (!$due->lt($today)) {
+            return 0;
+        }
+
+        $months = 0;
+
+        while ($due->lt($today)) {
+            $months++;
+            $due = $due->addMonthNoOverflow();
+        }
+
+        return $months;
+    }
+
+    public function billingDebtSummary(): array
+    {
+        $this->syncBillingFee();
+
+        $overdueMonths = $this->billingOverdueMonths();
+        $baseDebt = round((float) $this->monthly_fee * $overdueMonths, 2);
+        $administrativeFee = round($baseDebt * 0.30, 2);
+
+        return [
+            'overdue_months' => $overdueMonths,
+            'base_debt' => $baseDebt,
+            'administrative_fee' => $administrativeFee,
+            'total_debt' => round($baseDebt + $administrativeFee, 2),
+        ];
+    }
+
+    public function hasBillingDebt(): bool
+    {
+        return $this->billingDebtSummary()['total_debt'] > 0;
+    }
+
     public function syncBillingFee(): void
     {
         $this->monthly_fee = static::billingFeeForEmployeeCount(

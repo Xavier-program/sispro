@@ -87,7 +87,7 @@ class RoleAccessTest extends TestCase
         $this->actingAs($superadmin)->patch(
             route('superadmin.companies.billing', $company),
             [
-                'next_payment_date' => '2026-01-15',
+                'next_payment_date' => '2027-01-15',
                 'monthly_fee' => 500,
             ]
         )->assertRedirect(route('superadmin.companies.index'));
@@ -110,6 +110,87 @@ class RoleAccessTest extends TestCase
         $this->assertSame('2026-01-01', $payment->paid_for_month->format('Y-m-d'));
         $this->assertSame('2026-01-10', $payment->payment_date->format('Y-m-d'));
         $this->assertSame('500.00', $payment->amount);
+    }
+
+    public function test_superadmin_can_edit_company_and_owner_credentials(): void
+    {
+        $superadmin = User::create([
+            'name' => 'Superadministrador',
+            'email' => 'edit-superadmin@example.com',
+            'password' => 'password123',
+            'company_id' => null,
+            'role' => 'superadmin',
+        ]);
+
+        $company = Company::create([
+            'name' => 'Empresa anterior',
+            'active' => true,
+            'terminal_token' => 'edit-company-token',
+        ]);
+
+        $owner = User::create([
+            'name' => 'Propietario anterior',
+            'email' => 'old-owner@example.com',
+            'password' => 'password123',
+            'company_id' => $company->id,
+            'role' => 'owner',
+        ]);
+
+        $this->actingAs($superadmin)->put(
+            route('superadmin.companies.update', $company),
+            [
+                'company_name' => 'Empresa nueva',
+                'legal_name' => 'Empresa Nueva SA',
+                'rfc' => 'ENSA860101ABC',
+                'phone' => '9991234567',
+                'company_email' => 'nuevo-correo@empresa.com',
+                'address' => 'Nueva dirección',
+                'next_payment_date' => '2027-01-15',
+                'owner_name' => 'Propietario nuevo',
+                'email' => 'new-owner@example.com',
+                'password' => 'nueva-password',
+                'password_confirmation' => 'nueva-password',
+                'active' => '1',
+            ]
+        )->assertRedirect(route('superadmin.companies.index'));
+
+        $company->refresh();
+        $owner->refresh();
+
+        $this->assertSame('Empresa nueva', $company->name);
+        $this->assertSame('Empresa Nueva SA', $company->legal_name);
+        $this->assertSame('2027-01-15', $company->next_payment_date->format('Y-m-d'));
+        $this->assertSame('Propietario nuevo', $owner->name);
+        $this->assertSame('new-owner@example.com', $owner->email);
+    }
+
+    public function test_overdue_company_billing_blocks_report_access(): void
+    {
+        $company = Company::create([
+            'name' => 'Empresa atrasada',
+            'active' => true,
+            'terminal_token' => 'overdue-company-token',
+            'monthly_fee' => 299,
+            'next_payment_date' => today()->subMonth()->format('Y-m-d'),
+        ]);
+
+        $owner = User::create([
+            'name' => 'Propietario atrasado',
+            'email' => 'overdue-owner@example.com',
+            'password' => 'password123',
+            'company_id' => $company->id,
+            'role' => 'owner',
+        ]);
+
+        $response = $this->actingAs($owner)->get(route('attendance.reports'));
+
+        $response->assertOk();
+        $response->assertSee('Reportes suspendidos por adeudo');
+        $response->assertSee('30% administrativo');
+
+        $this->actingAs($owner)
+            ->get(route('attendance.reports.export.excel'))
+            ->assertRedirect(route('attendance.reports'));
     }
 
     public function test_login_redirects_superadmin_to_company_panel(): void

@@ -116,6 +116,7 @@
             <h2>Empresas registradas</h2>
             <div class="company-list">
                 @forelse($companies as $company)
+                    @php $billingDebt = $company->billingDebtSummary(); @endphp
                     <article class="company-item">
                         <div class="company-head">
                             <div class="company-name">
@@ -143,6 +144,13 @@
                                 <strong>{{ $company->active_employees_count }} empleados · ${{ number_format($company->monthly_fee, 2) }}</strong>
                             </div>
                         </div>
+
+                        @if($billingDebt['total_debt'] > 0)
+                            <div class="inactive" style="margin-bottom:10px;padding:9px 10px;border-radius:7px;display:block;line-height:1.5">
+                                Adeudo: ${{ number_format($billingDebt['total_debt'], 2) }}
+                                ({{ $billingDebt['overdue_months'] }} mes(es): ${{ number_format($billingDebt['base_debt'], 2) }} + 30% administrativo ${{ number_format($billingDebt['administrative_fee'], 2) }})
+                            </div>
+                        @endif
 
                         <div style="margin-bottom:10px">
                             @if(!$company->next_payment_date)
@@ -174,15 +182,18 @@
                                 @csrf
                                 <input type="hidden" name="paid_for_month" value="{{ $company->next_payment_date?->format('Y-m-01') ?? now()->format('Y-m-01') }}">
                                 <input type="hidden" name="payment_date" value="{{ now()->format('Y-m-d') }}">
-                                <input type="hidden" name="amount" value="{{ $company->monthly_fee ?? 0 }}">
-                                <button class="payment-button" type="submit" style="width:100%;height:100%;min-height:58px">Registrar pago mensual</button>
+                                <input type="hidden" name="amount" value="{{ $billingDebt['total_debt'] > 0 ? $billingDebt['total_debt'] : ($company->monthly_fee ?? 0) }}">
+                                <button class="payment-button" type="submit" style="width:100%;height:100%;min-height:58px">{{ $billingDebt['total_debt'] > 0 ? 'Liquidar adeudo con 30%' : 'Registrar pago mensual' }}</button>
                             </form>
 
-                            <form method="POST" action="{{ route('superadmin.companies.toggle', $company) }}">
-                                @csrf
-                                @method('PATCH')
-                                <button class="toggle state" type="submit" style="width:100%;min-height:58px">{{ $company->active ? 'Desactivar' : 'Activar' }}</button>
-                            </form>
+                            <div style="display:grid;gap:6px">
+                                <a class="toggle" href="{{ route('superadmin.companies.edit', $company) }}" style="width:100%;min-height:58px;text-decoration:none;display:flex;align-items:center;justify-content:center">Editar empresa</a>
+                                <form method="POST" action="{{ route('superadmin.companies.toggle', $company) }}">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button class="toggle state" type="submit" style="width:100%;min-height:36px">{{ $company->active ? 'Desactivar' : 'Activar' }}</button>
+                                </form>
+                            </div>
                         </div>
                     </article>
                 @empty

@@ -44,6 +44,12 @@ Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->group(func
     Route::post('/empresas', [CompanyController::class, 'store'])
         ->name('superadmin.companies.store');
 
+    Route::get('/empresas/{company}/editar', [CompanyController::class, 'edit'])
+        ->name('superadmin.companies.edit');
+
+    Route::put('/empresas/{company}', [CompanyController::class, 'update'])
+        ->name('superadmin.companies.update');
+
     Route::patch('/empresas/{company}/estado', [CompanyController::class, 'toggle'])
         ->name('superadmin.companies.toggle');
 
