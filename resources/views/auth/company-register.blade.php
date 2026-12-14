@@ -128,6 +128,24 @@
             background: white;
         }
 
+        input[type="password"] {
+            padding-right: 58px;
+        }
+
+        .password-toggle {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: 0;
+            background: transparent;
+            color: #2678d8;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 2;
+        }
+
         input:focus, textarea:focus {
             border-color: #2678d8;
             box-shadow: 0 0 0 3px rgba(38,120,216,.09);
@@ -308,14 +326,20 @@
 
                 <div class="field">
                     <label>Contraseña <span class="required">*</span></label>
-                    <input type="password" name="password"
-                        placeholder="Mínimo 8 caracteres" required>
+                    <div style="position:relative">
+                        <input type="password" name="password" id="company-password"
+                            placeholder="Mínimo 8 caracteres" required>
+                        <button type="button" class="password-toggle" data-target="company-password" aria-label="Mostrar contraseña">Ver</button>
+                    </div>
                 </div>
 
                 <div class="field">
                     <label>Confirmar contraseña <span class="required">*</span></label>
-                    <input type="password" name="password_confirmation"
-                        placeholder="Repite tu contraseña" required>
+                    <div style="position:relative">
+                        <input type="password" name="password_confirmation" id="company-password-confirmation"
+                            placeholder="Repite tu contraseña" required>
+                        <button type="button" class="password-toggle" data-target="company-password-confirmation" aria-label="Mostrar contraseña">Ver</button>
+                    </div>
                 </div>
 
             </div>
@@ -334,6 +358,19 @@
     </div>
 
 </div>
+
+<script>
+    document.querySelectorAll('.password-toggle').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const input = document.getElementById(this.dataset.target);
+            const showing = input.type === 'text';
+            input.type = showing ? 'password' : 'text';
+            this.textContent = showing ? 'Ver' : 'Ocultar';
+            this.setAttribute('aria-label', showing ? 'Mostrar contraseña' : 'Ocultar contraseña');
+            input.focus();
+        });
+    });
+</script>
 
 </body>
 </html>

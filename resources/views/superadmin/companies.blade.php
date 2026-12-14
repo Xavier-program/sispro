@@ -21,7 +21,7 @@
         .section h2 { margin-top: 0; font-size: 18px; }
         .field { margin-bottom: 12px; }
         .field label { display: block; font-size: 12px; font-weight: bold; margin-bottom: 6px; }
-        .field input { width: 100%; height: 42px; border: 1px solid #dce3ed; border-radius: 7px; padding: 8px 10px; }
+        .field input { width: 100%; height: 42px; border: 1px solid #dce3ed; border-radius: 7px; padding: 8px 58px 8px 10px; }
         .button { border: 0; border-radius: 7px; padding: 11px 16px; background: #2678d8; color: white; cursor: pointer; }
         .success { background: #e4f8ec; color: #137a46; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
         .error { background: #fff0f0; color: #c33d3d; padding: 12px; border-radius: 8px; margin-bottom: 16px; }
@@ -32,6 +32,7 @@
         .active { color: #137a46; background: #e4f8ec; padding: 5px 8px; border-radius: 20px; }
         .inactive { color: #a15a20; background: #fff0dc; padding: 5px 8px; border-radius: 20px; }
         .toggle { border: 0; background: #edf4ff; color: #2678d8; padding: 7px 9px; border-radius: 6px; cursor: pointer; }
+        .password-toggle { position:absolute; right:8px; top:50%; transform:translateY(-50%); border:0; background:transparent; color:#2678d8; font-size:12px; font-weight:bold; cursor:pointer; z-index:2; }
         @media(max-width:950px) { .grid { grid-template-columns: 1fr; } }
         @media(max-width:650px) {
             .sidebar { position: relative; width: 100%; height: auto; }
@@ -88,8 +89,8 @@
                 <h2 style="margin-top:20px">Propietario</h2>
                 <div class="field"><label>Nombre completo *</label><input name="owner_name" value="{{ old('owner_name') }}" required></div>
                 <div class="field"><label>Correo de acceso *</label><input type="email" name="email" value="{{ old('email') }}" required></div>
-                <div class="field"><label>Contraseña *</label><input type="password" name="password" minlength="8" required></div>
-                <div class="field"><label>Confirmar contraseña *</label><input type="password" name="password_confirmation" minlength="8" required></div>
+                <div class="field"><label>Contraseña *</label><div style="position:relative"><input type="password" id="superadmin-password" name="password" minlength="8" required><button type="button" class="password-toggle" data-target="superadmin-password" aria-label="Mostrar contraseña">Ver</button></div></div>
+                <div class="field"><label>Confirmar contraseña *</label><div style="position:relative"><input type="password" id="superadmin-password-confirmation" name="password_confirmation" minlength="8" required><button type="button" class="password-toggle" data-target="superadmin-password-confirmation" aria-label="Mostrar contraseña">Ver</button></div></div>
                 <button class="button" type="submit">Crear empresa y propietario</button>
             </form>
         </section>
@@ -132,5 +133,17 @@
         </section>
     </div>
 </main>
+<script>
+    document.querySelectorAll('.password-toggle').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const input = document.getElementById(this.dataset.target);
+            const showing = input.type === 'text';
+            input.type = showing ? 'password' : 'text';
+            this.textContent = showing ? 'Ver' : 'Ocultar';
+            this.setAttribute('aria-label', showing ? 'Mostrar contraseña' : 'Ocultar contraseña');
+            input.focus();
+        });
+    });
+</script>
 </body>
 </html>
