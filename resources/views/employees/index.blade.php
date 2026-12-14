@@ -148,6 +148,15 @@
         </div>
     </div>
 
+    <div class="card">
+        <h3>Terminal de asistencia pública</h3>
+        <p>Abre esta dirección en una tablet o teléfono. Los colaboradores no necesitan iniciar sesión.</p>
+        <a class="button" href="{{ route('attendance.terminal', ['token' => Auth::user()->company->terminal_token]) }}" target="_blank">Abrir terminal</a>
+        <p style="word-break:break-all;color:#8290a3;font-size:12px;margin-top:12px">
+            {{ url()->route('attendance.terminal', ['token' => Auth::user()->company->terminal_token], true) }}
+        </p>
+    </div>
+
 </div>
 </main>
 </body>

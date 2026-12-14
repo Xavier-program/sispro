@@ -211,8 +211,7 @@
         }
 
         .employee-option small {
-            color: #8290a3;
-            margin-top: 3px;
+            display: none;
         }
 
         .employee-option {
@@ -265,8 +264,7 @@
 
 <div class="container">
 
-    <div class="logo">ASISPRO</div>
-    <div class="subtitle">CONTROL DE ASISTENCIA EMPRESARIAL</div>
+    <div class="logo">{{ $company->name }}</div>
 
     <div class="clock">
         <strong id="clock">--:--:--</strong>
@@ -274,8 +272,6 @@
     </div>
 
     <h2>Control de asistencia</h2>
-
-    <div class="company">{{ $company->name }}</div>
 
     @if(session('success'))
         <div class="success">
@@ -320,12 +316,6 @@
                     >
                     <span>
                         <strong>{{ $employeeOption->name }} {{ $employeeOption->last_name }}</strong>
-                        <small>
-                            N.º {{ $employeeOption->employee_number }}
-                            @if($employeeOption->department)
-                                · {{ $employeeOption->department }}
-                            @endif
-                        </small>
                     </span>
                     @php
                         $employeeState = $employeeStates[$employeeOption->id] ?? 'not_started';
@@ -336,7 +326,7 @@
                             'finished' => 'Jornada finalizada',
                         ];
                     @endphp
-                    <span class="employee-state {{ $employeeState }}">
+                    <span class="employee-state {{ $employeeState }}" data-state="{{ $employeeState }}">
                         {{ $employeeStateLabels[$employeeState] }}
                     </span>
                 </label>
@@ -361,8 +351,8 @@
             autofocus
         >
 
-        <button class="button consult" type="submit">
-            CONSULTAR MI ESTADO
+        <button class="button consult" id="terminal-action-button" type="submit">
+            SELECCIONA TU NOMBRE
         </button>
         @endif
 
@@ -376,11 +366,6 @@
             <div class="employee-name">
                 {{ $employee->name }} {{ $employee->last_name }}
             </div>
-
-            <p>
-                Número de empleado:
-                {{ $employee->employee_number }}
-            </p>
 
             @if($state === 'not_started')
                 <strong style="color:#16834c">
@@ -425,7 +410,7 @@
                     <input type="hidden" name="type" value="entry">
 
                     <button class="button entry" type="submit">
-                        REGISTRAR ENTRADA
+                        REGISTRAR INGRESO
                     </button>
                 </form>
 
@@ -437,7 +422,7 @@
                     <input type="hidden" name="type" value="break_start">
 
                     <button class="button break" type="submit">
-                        INICIAR DESCANSO
+                        SALIR A DESCANSO
                     </button>
                 </form>
 
@@ -448,7 +433,7 @@
 
                     <button class="button exit" type="submit"
                             onclick="return confirm('¿Confirmas que deseas registrar tu salida?')">
-                        REGISTRAR SALIDA
+                        REGISTRAR SALIDA DE JORNADA
                     </button>
                 </form>
 
@@ -460,7 +445,7 @@
                     <input type="hidden" name="type" value="break_end">
 
                     <button class="button entry" type="submit">
-                        REGRESAR A TRABAJAR
+                        REGRESAR DE DESCANSO
                     </button>
                 </form>
 
@@ -507,6 +492,29 @@
 
     updateClock();
     setInterval(updateClock, 1000);
+
+    const employeeRadios = document.querySelectorAll('input[name="employee_id"]');
+    const actionButton = document.getElementById('terminal-action-button');
+
+    const actionLabels = {
+        not_started: 'REGISTRAR INGRESO',
+        working: 'VER OPCIONES DE JORNADA',
+        on_break: 'REGRESAR DE DESCANSO',
+        finished: 'JORNADA FINALIZADA'
+    };
+
+    employeeRadios.forEach(function (radio) {
+        radio.addEventListener('change', function () {
+            if (!actionButton) return;
+
+            const selectedState = radio.closest('.employee-option')
+                .querySelector('[data-state]')?.dataset.state || 'not_started';
+
+            actionButton.textContent = actionLabels[selectedState];
+            actionButton.disabled = selectedState === 'finished';
+            actionButton.style.opacity = selectedState === 'finished' ? '0.55' : '1';
+        });
+    });
 
     const successMessage = document.querySelector('.success');
 

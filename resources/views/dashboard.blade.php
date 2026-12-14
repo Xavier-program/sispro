@@ -341,6 +341,11 @@
            target="_blank">
             Abrir terminal
         </a>
+
+        <p style="word-break:break-all;margin-top:14px">
+            <strong>Dirección para celular/tablet:</strong><br>
+            {{ url()->route('attendance.terminal', ['token' => $company->terminal_token], true) }}
+        </p>
     </div>
 
     <div class="section">

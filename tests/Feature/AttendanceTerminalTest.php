@@ -50,8 +50,10 @@ class AttendanceTerminalTest extends TestCase
         ]));
 
         $terminal->assertOk();
+        $terminal->assertSee('Empresa terminal');
         $terminal->assertSee('Ana Lopez');
-        $terminal->assertSee('EMP-001');
+        $terminal->assertDontSee('EMP-001');
+        $terminal->assertDontSee('CONSULTAR MI ESTADO');
 
         $status = $this->post(route('attendance.status', ['token' => $company->terminal_token]), [
             'employee_id' => $employee->id,
