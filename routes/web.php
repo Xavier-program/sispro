@@ -7,9 +7,16 @@ use App\Http\Controllers\EmployeeController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\AttendanceReportController;
+use App\Http\Controllers\CompanyController;
 
 Route::get('/', function () {
-    return redirect()->route('company.register');
+    if (auth()->check()) {
+        return auth()->user()->role === 'superadmin'
+            ? redirect()->route('superadmin.companies.index')
+            : redirect()->route('dashboard');
+    }
+
+    return redirect()->route('login');
 });
 
 Route::middleware('guest')->group(function () {
@@ -27,11 +34,22 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
-    ->middleware('auth')
+    ->middleware(['auth', 'role:owner'])
     ->name('dashboard');
 
+Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->group(function () {
+    Route::get('/empresas', [CompanyController::class, 'index'])
+        ->name('superadmin.companies.index');
 
-Route::middleware('auth')->group(function () {
+    Route::post('/empresas', [CompanyController::class, 'store'])
+        ->name('superadmin.companies.store');
+
+    Route::patch('/empresas/{company}/estado', [CompanyController::class, 'toggle'])
+        ->name('superadmin.companies.toggle');
+});
+
+
+Route::middleware(['auth', 'role:owner'])->group(function () {
 
     Route::get('/colaboradores', [EmployeeController::class, 'index'])
         ->name('employees.index');

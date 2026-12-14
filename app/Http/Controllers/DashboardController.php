@@ -17,6 +17,8 @@ class DashboardController extends Controller
 
         $company = Company::findOrFail($companyId);
 
+        abort_unless($company->active, 403, 'La empresa se encuentra desactivada.');
+
         $employees = Employee::where('company_id', $companyId)
             ->where('active', true)
             ->count();

@@ -153,6 +153,9 @@ class AttendanceReportController extends Controller
         $companyId = Auth::user()->company_id;
         abort_if(!$companyId, 403, 'Usuario sin empresa asignada.');
 
+        $company = Auth::user()->company;
+        abort_unless($company && $company->active, 403, 'La empresa se encuentra desactivada.');
+
         return $companyId;
     }
 

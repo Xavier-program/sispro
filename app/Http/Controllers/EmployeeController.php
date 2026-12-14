@@ -17,6 +17,9 @@ class EmployeeController extends Controller
 
         abort_if(!$companyId, 403, 'Tu usuario no tiene una empresa asignada.');
 
+        $company = Auth::user()->company;
+        abort_unless($company && $company->active, 403, 'La empresa se encuentra desactivada.');
+
         return $companyId;
     }
 
