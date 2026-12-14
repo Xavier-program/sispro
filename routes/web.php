@@ -46,6 +46,12 @@ Route::middleware(['auth', 'role:superadmin'])->prefix('superadmin')->group(func
 
     Route::patch('/empresas/{company}/estado', [CompanyController::class, 'toggle'])
         ->name('superadmin.companies.toggle');
+
+    Route::patch('/empresas/{company}/cobro', [CompanyController::class, 'updateBilling'])
+        ->name('superadmin.companies.billing');
+
+    Route::post('/empresas/{company}/pagos', [CompanyController::class, 'registerPayment'])
+        ->name('superadmin.companies.payments.store');
 });
 
 

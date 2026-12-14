@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rules\Password;
 
 class CompanyController extends Controller
@@ -33,6 +34,8 @@ class CompanyController extends Controller
             'owner_name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::min(8)],
+            'next_payment_date' => ['nullable', 'date'],
+            'monthly_fee' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         DB::transaction(function () use ($validated) {
@@ -45,6 +48,8 @@ class CompanyController extends Controller
                 'address' => $validated['address'] ?? null,
                 'active' => true,
                 'terminal_token' => Str::random(64),
+                'next_payment_date' => $validated['next_payment_date'] ?? null,
+                'monthly_fee' => $validated['monthly_fee'] ?? null,
             ]);
 
             User::create([
@@ -59,6 +64,62 @@ class CompanyController extends Controller
         return redirect()
             ->route('superadmin.companies.index')
             ->with('success', 'Empresa y propietario registrados correctamente.');
+    }
+
+    public function updateBilling(Request $request, Company $company)
+    {
+        $validated = $request->validate([
+            'next_payment_date' => ['required', 'date'],
+            'monthly_fee' => ['nullable', 'numeric', 'min:0'],
+        ]);
+
+        $company->update([
+            'next_payment_date' => $validated['next_payment_date'],
+            'monthly_fee' => $validated['monthly_fee'] ?? null,
+        ]);
+
+        return redirect()
+            ->route('superadmin.companies.index')
+            ->with('success', 'Fecha de cobro actualizada correctamente.');
+    }
+
+    public function registerPayment(Request $request, Company $company)
+    {
+        $validated = $request->validate([
+            'paid_for_month' => ['required', 'date'],
+            'payment_date' => ['required', 'date'],
+            'amount' => ['required', 'numeric', 'min:0'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $paidForMonth = Carbon::parse($validated['paid_for_month'])->startOfMonth();
+
+        DB::transaction(function () use ($company, $validated, $paidForMonth) {
+            $company->payments()->updateOrCreate(
+                ['paid_for_month' => $paidForMonth->format('Y-m-d')],
+                [
+                    'payment_date' => $validated['payment_date'],
+                    'amount' => $validated['amount'],
+                    'notes' => $validated['notes'] ?? null,
+                ]
+            );
+
+            $company->update([
+                'last_payment_date' => $validated['payment_date'],
+            ]);
+
+            $nextDate = $company->next_payment_date
+                ? Carbon::parse($company->next_payment_date)->addMonth()
+                : $paidForMonth->copy()->addMonth();
+
+            $company->update([
+                'next_payment_date' => $nextDate->format('Y-m-d'),
+            ]);
+        });
+
+        return redirect()
+            ->route('superadmin.companies.index')
+            ->with('success', 'Pago mensual registrado correctamente.');
     }
 
     public function toggle(Company $company)

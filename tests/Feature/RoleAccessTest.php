@@ -66,6 +66,52 @@ class RoleAccessTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_superadmin_can_update_billing_and_register_monthly_payment(): void
+    {
+        $superadmin = User::create([
+            'name' => 'Superadministrador',
+            'email' => 'billing-superadmin@example.com',
+            'password' => 'password123',
+            'company_id' => null,
+            'role' => 'superadmin',
+        ]);
+
+        $company = Company::create([
+            'name' => 'Empresa con cobro',
+            'active' => true,
+            'terminal_token' => 'billing-company-token',
+            'monthly_fee' => 500,
+            'next_payment_date' => '2026-01-15',
+        ]);
+
+        $this->actingAs($superadmin)->patch(
+            route('superadmin.companies.billing', $company),
+            [
+                'next_payment_date' => '2026-01-15',
+                'monthly_fee' => 500,
+            ]
+        )->assertRedirect(route('superadmin.companies.index'));
+
+        $this->actingAs($superadmin)->post(
+            route('superadmin.companies.payments.store', $company),
+            [
+                'paid_for_month' => '2026-01-01',
+                'payment_date' => '2026-01-10',
+                'amount' => 500,
+                'notes' => 'Primer pago mensual',
+            ]
+        )->assertRedirect(route('superadmin.companies.index'));
+
+        $company->refresh();
+
+        $this->assertSame('2026-02-15', $company->next_payment_date->format('Y-m-d'));
+        $this->assertSame('2026-01-10', $company->last_payment_date->format('Y-m-d'));
+        $payment = $company->payments()->firstOrFail();
+        $this->assertSame('2026-01-01', $payment->paid_for_month->format('Y-m-d'));
+        $this->assertSame('2026-01-10', $payment->payment_date->format('Y-m-d'));
+        $this->assertSame('500.00', $payment->amount);
+    }
+
     public function test_login_redirects_superadmin_to_company_panel(): void
     {
         $superadmin = User::create([

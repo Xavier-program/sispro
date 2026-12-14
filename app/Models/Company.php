@@ -16,18 +16,29 @@ class Company extends Model
         'address',
         'active',
         'terminal_token',
+        'next_payment_date',
+        'last_payment_date',
+        'monthly_fee',
     ];
 
     protected function casts(): array
     {
         return [
             'active' => 'boolean',
+            'next_payment_date' => 'date',
+            'last_payment_date' => 'date',
+            'monthly_fee' => 'decimal:2',
         ];
     }
 
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(CompanyPayment::class);
     }
 
     public function employees(): HasMany
