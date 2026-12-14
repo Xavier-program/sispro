@@ -29,10 +29,10 @@ class AuthenticatedSessionController extends Controller
         $request->session()->regenerate();
 
         $destination = $request->user()->role === 'superadmin'
-            ? route('superadmin.companies.index', absolute: false)
-            : route('dashboard', absolute: false);
+            ? route('superadmin.companies.index')
+            : route('dashboard');
 
-        return redirect()->intended($destination);
+        return redirect()->to($destination);
     }
 
     /**
