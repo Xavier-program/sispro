@@ -15,9 +15,17 @@ class CompanyController extends Controller
 {
     public function index()
     {
-        $companies = Company::withCount(['users', 'employees'])
+        $companies = Company::withCount([
+                'users',
+                'employees',
+                'employees as active_employees_count' => fn ($query) => $query->where('active', true),
+            ])
             ->orderBy('name')
             ->paginate(15);
+
+        $companies->getCollection()->each(function (Company $company) {
+            $company->syncBillingFee();
+        });
 
         return view('superadmin.companies', compact('companies'));
     }
@@ -35,7 +43,6 @@ class CompanyController extends Controller
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'confirmed', Password::min(8)],
             'next_payment_date' => ['nullable', 'date'],
-            'monthly_fee' => ['nullable', 'numeric', 'min:0'],
         ]);
 
         DB::transaction(function () use ($validated) {
@@ -49,8 +56,9 @@ class CompanyController extends Controller
                 'active' => true,
                 'terminal_token' => Str::random(64),
                 'next_payment_date' => $validated['next_payment_date'] ?? null,
-                'monthly_fee' => $validated['monthly_fee'] ?? null,
             ]);
+
+            $company->syncBillingFee();
 
             User::create([
                 'name' => $validated['owner_name'],
@@ -70,12 +78,12 @@ class CompanyController extends Controller
     {
         $validated = $request->validate([
             'next_payment_date' => ['required', 'date'],
-            'monthly_fee' => ['nullable', 'numeric', 'min:0'],
         ]);
+
+        $company->syncBillingFee();
 
         $company->update([
             'next_payment_date' => $validated['next_payment_date'],
-            'monthly_fee' => $validated['monthly_fee'] ?? null,
         ]);
 
         return redirect()
@@ -103,6 +111,8 @@ class CompanyController extends Controller
                     'notes' => $validated['notes'] ?? null,
                 ]
             );
+
+            $company->syncBillingFee();
 
             $company->update([
                 'last_payment_date' => $validated['payment_date'],

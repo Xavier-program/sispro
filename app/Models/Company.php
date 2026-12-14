@@ -41,6 +41,35 @@ class Company extends Model
         return $this->hasMany(CompanyPayment::class);
     }
 
+    public function employeeCountForBilling(): int
+    {
+        return $this->employees()->where('active', true)->count();
+    }
+
+    public static function billingFeeForEmployeeCount(int $count): float
+    {
+        return match (true) {
+            $count <= 10 => 299,
+            $count <= 20 => 399,
+            $count <= 30 => 599,
+            $count <= 50 => 799,
+            $count <= 75 => 999,
+            $count <= 100 => 1299,
+            $count <= 150 => 1699,
+            $count <= 200 => 1999,
+            $count <= 300 => 2699,
+            default => 3499,
+        };
+    }
+
+    public function syncBillingFee(): void
+    {
+        $this->monthly_fee = static::billingFeeForEmployeeCount(
+            $this->employeeCountForBilling()
+        );
+        $this->save();
+    }
+
     public function employees(): HasMany
     {
         return $this->hasMany(Employee::class);

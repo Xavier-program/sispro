@@ -38,7 +38,7 @@
         .active { color: #137a46; background: #e4f8ec; padding: 5px 8px; border-radius: 20px; }
         .inactive { color: #a15a20; background: #fff0dc; padding: 5px 8px; border-radius: 20px; }
         .company-actions { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; border-top: 1px solid #edf0f5; padding-top: 12px; }
-        .billing-fields { display: grid; grid-template-columns: 1fr 110px; gap: 8px; }
+        .billing-fields { display: grid; grid-template-columns: 1fr; }
         .billing-field label { display: block; color: #8290a3; font-size: 10px; margin-bottom: 5px; }
         .billing-field input { width: 100%; height: 36px; border: 1px solid #dce3ed; border-radius: 6px; padding: 6px 8px; }
         .toggle { border: 0; background: #edf4ff; color: #2678d8; height: 36px; padding: 7px 10px; border-radius: 6px; cursor: pointer; }
@@ -101,7 +101,6 @@
                 <div class="field"><label>Teléfono</label><input name="phone" value="{{ old('phone') }}"></div>
                 <div class="field"><label>Correo empresarial</label><input type="email" name="company_email" value="{{ old('company_email') }}"></div>
                 <div class="field"><label>Dirección</label><input name="address" value="{{ old('address') }}"></div>
-                <div class="field"><label>Cuota mensual</label><input type="number" step="0.01" min="0" name="monthly_fee" value="{{ old('monthly_fee') }}" placeholder="Ej. 500.00"></div>
                 <div class="field"><label>Primera fecha de pago</label><input type="date" name="next_payment_date" value="{{ old('next_payment_date') }}"></div>
 
                 <h2 style="margin-top:20px">Propietario</h2>
@@ -140,8 +139,8 @@
                                 <strong>{{ $company->last_payment_date?->format('d/m/Y') ?? 'Sin pagos' }}</strong>
                             </div>
                             <div class="fact">
-                                <span>Cuota mensual</span>
-                                <strong>{{ $company->monthly_fee ? '$' . number_format($company->monthly_fee, 2) : 'Sin definir' }}</strong>
+                                <span>Cuota mensual automática</span>
+                                <strong>{{ $company->active_employees_count }} empleados · ${{ number_format($company->monthly_fee, 2) }}</strong>
                             </div>
                         </div>
 
@@ -155,7 +154,7 @@
                             @else
                                 <span class="active">Al día</span>
                             @endif
-                            <span style="color:#8290a3;font-size:11px;margin-left:8px">{{ $company->employees_count }} colaboradores</span>
+                            <span style="color:#8290a3;font-size:11px;margin-left:8px">{{ $company->active_employees_count }} colaboradores activos</span>
                         </div>
 
                         <div class="company-actions">
@@ -166,10 +165,6 @@
                                     <div class="billing-field">
                                         <label>Fecha de cobro</label>
                                         <input type="date" name="next_payment_date" value="{{ $company->next_payment_date?->format('Y-m-d') }}" required>
-                                    </div>
-                                    <div class="billing-field">
-                                        <label>Cuota mensual</label>
-                                        <input type="number" step="0.01" min="0" name="monthly_fee" value="{{ $company->monthly_fee }}" placeholder="0.00">
                                     </div>
                                 </div>
                                 <button class="toggle" type="submit" style="margin-top:6px;width:100%">Guardar cobro</button>

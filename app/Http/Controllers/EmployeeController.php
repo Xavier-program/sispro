@@ -92,6 +92,8 @@ class EmployeeController extends Controller
             'active' => true,
         ]);
 
+        Auth::user()->company->syncBillingFee();
+
         return redirect()
             ->route('employees.index')
             ->with('success', 'Colaborador registrado correctamente.')
@@ -161,6 +163,7 @@ class EmployeeController extends Controller
         );
 
         $employee->update(['active' => true]);
+        $employee->company->syncBillingFee();
 
         return redirect()
             ->route('employees.index')
@@ -177,6 +180,7 @@ class EmployeeController extends Controller
 
         // No eliminamos al colaborador: conservamos su historial.
         $employee->update(['active' => false]);
+        $employee->company->syncBillingFee();
 
         return redirect()
             ->route('employees.index')
